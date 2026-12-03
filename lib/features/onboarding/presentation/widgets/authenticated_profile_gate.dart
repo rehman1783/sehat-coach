@@ -89,33 +89,37 @@ class _AuthenticatedProfileGateState extends State<AuthenticatedProfileGate> {
   Widget build(BuildContext context) {
     if (_loading) {
       return widget.loading ??
-          Center(
-            child: Semantics(
-              liveRegion: true,
-              label: 'Status: Loading your private profile',
-              child: CircularProgressIndicator(),
+          Scaffold(
+            body: Center(
+              child: Semantics(
+                liveRegion: true,
+                label: 'Status: Loading your private profile',
+                child: const CircularProgressIndicator(),
+              ),
             ),
           );
     }
     if (_error != null) {
-      return Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Semantics(
-                liveRegion: true,
-                label: 'Error: Your private profile could not be loaded',
-                excludeSemantics: true,
-                child: Text(
-                  'Your private profile could not be loaded. No health data was changed.',
-                  textAlign: TextAlign.center,
+      return Scaffold(
+        body: Center(
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Semantics(
+                  liveRegion: true,
+                  label: 'Error: Your private profile could not be loaded',
+                  excludeSemantics: true,
+                  child: const Text(
+                    'Your private profile could not be loaded. No health data was changed.',
+                    textAlign: TextAlign.center,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 16),
-              FilledButton(onPressed: _load, child: const Text('Try again')),
-            ],
+                const SizedBox(height: 16),
+                FilledButton(onPressed: _load, child: const Text('Try again')),
+              ],
+            ),
           ),
         ),
       );

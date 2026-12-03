@@ -152,6 +152,8 @@ class ActivatedAccountFeatures {
   final HealthPlanClock _healthPlanClock;
   final SyncUploadTransport? _syncUpload;
   final SyncPullTransport? _syncPull;
+
+  bool get supportsSynchronization => _syncUpload != null && _syncPull != null;
   final AiLoggingGateway? _aiLogging;
   final AiRequestIdSource _aiRequestIds;
   final AiClock _aiClock;

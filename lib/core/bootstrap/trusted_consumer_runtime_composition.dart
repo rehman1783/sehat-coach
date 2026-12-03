@@ -136,11 +136,9 @@ TrustedSehatCoachBootstrap composeTrustedConsumerRuntime({
   late final TrustedSehatCoachBootstrap bootstrap;
   final profileRefresh = ValueNotifier<int>(0);
   final billingConfig = services.billing;
-  final sharedNetworkLink = billingConfig == null
+  final sharedNetworkLink = networkLink.isBroadcast
       ? networkLink
-      : (networkLink.isBroadcast
-            ? networkLink
-            : networkLink.asBroadcastStream());
+      : networkLink.asBroadcastStream();
 
   _ActivatedBillingBinder? billingBinder;
   if (billingConfig != null) {

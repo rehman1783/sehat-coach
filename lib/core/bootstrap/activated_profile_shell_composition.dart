@@ -1,4 +1,4 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
 
 import '../../features/bachat/domain/bachat_repository.dart';
 import '../../features/location/domain/city_configuration.dart';
@@ -60,7 +60,15 @@ class ActivatedProfileShellComposition {
 
   Future<OnboardingState?> loadProfile() async {
     final loader = await features.createProfileLoader();
-    final stored = await loader.load();
+    var stored = await loader.load();
+    if (stored == null && features.supportsSynchronization) {
+      try {
+        await (await features.createSyncExecution()).run();
+        stored = await loader.load();
+      } on Object {
+        // Offline or transient sync errors fall back cleanly to local state.
+      }
+    }
     if (completePendingProfile case final resolvePending?) {
       if (stored != null) {
         await resolvePending(() async => stored);
@@ -113,13 +121,14 @@ class _ActivatedSyncShellGateState extends State<_ActivatedSyncShellGate> {
     future: _triggers,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
-        return const Center(
-          child: Text('Secure synchronization could not start.'),
+        return const Scaffold(
+          body: Center(child: Text('Secure synchronization could not start.')),
         );
       }
       final triggers = snapshot.data;
       if (triggers == null) {
-        return widget.loading ?? const Center(child: Text('Loading securely…'));
+        return widget.loading ??
+            const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
       return widget.createShell().withSyncLifecycle(triggers).build();
     },

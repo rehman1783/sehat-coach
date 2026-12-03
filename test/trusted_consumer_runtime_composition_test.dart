@@ -189,6 +189,49 @@ void main() {
       expect(memory.countFor('owner-a'), 0);
     },
   );
+
+  test('shared networkLink remains broadcast across sign-out and re-login even without billing', () async {
+    final directory = await Directory.systemTemp.createTemp('sehat-net-');
+    final provider = _Provider();
+    final link = StreamController<bool>();
+    addTearDown(() async {
+      unawaited(link.close());
+      unawaited(provider.close());
+      if (await directory.exists()) await directory.delete(recursive: true);
+    });
+
+    final bootstrap = composeTrustedConsumerRuntime(
+      applicationDataDirectory: directory,
+      services: TrustedConsumerRuntimeServices(
+        provider: provider.ports,
+        clearOwnerSession: (_) async {},
+        deleteCloudAccount: (_) async => true,
+        checkRecentAuthentication: (_) async => true,
+        reauthentication: _Reauthentication(),
+        syncUpload: _Upload(),
+        syncPull: _Pull(),
+      ),
+      effects: TrustedConsumerRuntimeEffects(
+        clearDecryptedMemory: (_) async {},
+        onAuthenticated: () async {},
+        createShell: (home) => ActivatedShellComposition(home: home),
+        onReadyForAuthentication: () async {},
+        onSignedOut: () async {},
+        onAccountDeleted: () async {},
+        onProfileCommitted: (_) async {},
+      ),
+      connectivityCheck: () async => true,
+      networkLink: link.stream,
+      secureValues: _SecureValues(),
+    );
+
+    final shared = bootstrap.application.networkLink!;
+    expect(shared.isBroadcast, isTrue);
+    final first = shared.listen((_) {});
+    await first.cancel();
+    final second = shared.listen((_) {});
+    await second.cancel();
+  });
 }
 
 class _Provider

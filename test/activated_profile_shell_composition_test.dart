@@ -12,8 +12,12 @@ import 'package:sehat_coach/features/account/domain/authenticated_owner_session.
 import 'package:sehat_coach/features/bachat/domain/bachat_planner.dart';
 import 'package:sehat_coach/features/bachat/domain/bachat_repository.dart';
 import 'package:sehat_coach/features/home/presentation/screens/home_screen.dart';
+import 'package:sehat_coach/features/onboarding/data/profile_codec.dart';
 import 'package:sehat_coach/features/onboarding/domain/models/onboarding_state.dart';
 import 'package:sehat_coach/features/shell/presentation/screens/authenticated_shell_screen.dart';
+import 'package:sehat_coach/features/sync/domain/local_change_store.dart';
+import 'package:sehat_coach/features/sync/domain/sync_pull_coordinator.dart';
+import 'package:sehat_coach/features/sync/domain/sync_upload_coordinator.dart';
 
 void main() {
   test('builds shell from the durable owner profile', () async {
@@ -81,6 +85,24 @@ void main() {
       );
     },
   );
+
+  test('restores existing owner profile from cloud sync before onboarding fallback', () async {
+    final sync = _RemoteProfileSync();
+    final harness = await _Harness.create(sync: sync);
+    addTearDown(harness.dispose);
+
+    final composition = ActivatedProfileShellComposition(
+      features: harness.features,
+      missingProfile: const SizedBox(),
+      createShell: (home) => ActivatedShellComposition(home: home),
+    );
+
+    final loaded = await composition.loadProfile();
+    expect(loaded, isNotNull);
+    expect(loaded!.city, 'Lahore');
+    expect(loaded.age, 28);
+    expect(sync.fetchCalls, 1);
+  });
 }
 
 class _Harness {
@@ -90,7 +112,7 @@ class _Harness {
   final AccountDatabaseService databases;
   final ActivatedAccountFeatures features;
 
-  static Future<_Harness> create() async {
+  static Future<_Harness> create({_RemoteProfileSync? sync}) async {
     final directory = await Directory.systemTemp.createTemp(
       'sehat-shell-profile-',
     );
@@ -104,6 +126,8 @@ class _Harness {
       ActivatedAccountFeatures(
         databases: databases,
         ownerSession: const _Owner('owner-a'),
+        syncUpload: sync,
+        syncPull: sync,
       ),
     );
   }
@@ -135,6 +159,47 @@ class _Vault implements AccountKeyVault {
 
   @override
   Future<void> delete(String ownerId) async => values.remove(ownerId);
+}
+
+class _RemoteProfileSync implements SyncUploadTransport, SyncPullTransport {
+  int fetchCalls = 0;
+
+  @override
+  Future<UploadReceipt> upload(OutboxChange change) async => UploadReceipt(
+    ownerId: change.ownerId,
+    operationId: change.operationId,
+    serverRevision: change.newRevision,
+  );
+
+  @override
+  Future<PullPage> fetch({
+    required String ownerId,
+    required String? cursor,
+  }) async {
+    fetchCalls++;
+    return PullPage(
+      ownerId: ownerId,
+      requestCursor: cursor,
+      nextCursor: 'cursor-1',
+      hasMore: false,
+      changes: [
+        RemoteChange(
+          ownerId: ownerId,
+          entityType: 'profile',
+          entityKey: 'main',
+          serverRevision: 1,
+          deleted: false,
+          payload: ProfileCodec.encode(
+            OnboardingState(
+              goal: GoalType.stayHealthy,
+              age: 28,
+              city: 'Lahore',
+            ),
+          ),
+        ),
+      ],
+    );
+  }
 }
 
 class _BachatRepository implements BachatRepository {

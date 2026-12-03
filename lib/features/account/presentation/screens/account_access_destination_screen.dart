@@ -1,4 +1,5 @@
-import 'package:flutter/widgets.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 
 import '../controllers/account_access_controller.dart';
 import 'account_access_screen.dart';
@@ -61,6 +62,21 @@ class _AccountAccessDestinationScreenState
         widget.adultEligibilityBuilder != null) {
       return widget.adultEligibilityBuilder!(context);
     }
+    if (widget.destination == AccountAccessDestination.signedOut &&
+        widget.adultEligibilityBuilder != null) {
+      return Obx(() {
+        if (widget.controller.mode.value == AccountAccessMode.ineligible &&
+            widget.controller.canConfirmAdultEligibility.value) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        return AccountAccessScreen(
+          controller: widget.controller,
+          onStartCreateAccount: widget.onStartCreateAccount,
+        );
+      });
+    }
     return AccountAccessScreen(
       controller: widget.controller,
       onStartCreateAccount: widget.onStartCreateAccount,
@@ -84,6 +100,7 @@ class AccountAccessDestinations {
     controller: controller,
     destination: AccountAccessDestination.signedOut,
     onStartCreateAccount: onStartCreateAccount,
+    adultEligibilityBuilder: adultEligibilityBuilder,
   );
 
   Widget get verification => AccountAccessDestinationScreen(
